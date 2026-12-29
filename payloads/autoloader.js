@@ -2,10 +2,10 @@
 //
 // 1. Checks if an ELF loader daemon is already listening on loopback port 9021.
 // 2. Checks if the process is already jailbroken (uid 0).
-// 3. If exploitation is needed, selects Wobkot Relapse or Poops. The second
-//    payload argument (set per entry page, e.g. poops.html/relapse.html of the
-//    "dual" build) forces one exploit; otherwise it picks from firmware and
-//    network status, matching the pre-Wobkot automatic policy.
+// 3. If exploitation is needed, runs Wobkot Relapse (upstream default). The
+//    second payload argument (set per entry page, poops.html/relapse.html of
+//    the "dual" build) can force Poops, which upstream dropped in v0.9.0 and
+//    this fork keeps for its Poops shortcut.
 // 4. Pre-fetches all needed assets before kernel exploit runs.
 // 5. Executes the chosen exploit via api.executePayload().
 // 6. Executes autoload.js to stage and stream the target ELF to elfldr on 9021.
@@ -90,40 +90,22 @@ function selectExploit(api, forced) {
     fwExact = api.fw;
   }
 
-  const isOnline = typeof navigator !== "undefined" && !!navigator.onLine;
-  // Poops profiles cover FW 7.00-12.00; Wobkot Relapse covers 6.00-13.60.
-  const poopsSupported = fw >= 7.00 && fw <= 12.00;
-
   if (forced === undefined) forced = forcedExploit(api);
 
-  // Forced variant: honour it unless the firmware cannot run that exploit at
-  // all (Poops outside 7.00-12.00), in which case fall through to the
-  // automatic rules below. An unknown firmware (0) keeps the forced choice.
-  if (forced === "poops" && (fw === 0 || poopsSupported)) {
-    return Object.assign({ reason: "forced by Poops shortcut" }, POOPS);
+  // Poops profiles cover FW 7.00-12.00 only. An unknown firmware (0) keeps
+  // the forced choice; elsewhere a forced Poops falls back to Relapse.
+  if (forced === "poops") {
+    if (fw === 0 || (fw >= 7.00 && fw <= 12.00)) {
+      return Object.assign({ reason: "forced by Poops shortcut" }, POOPS);
+    }
+    return Object.assign({
+      reason: `forced poops is not supported on FW ${fwExact || "?"}, falling back: Wobkot Relapse`,
+    }, RELAPSE);
   }
   if (forced === "relapse") {
-    return Object.assign({
-      reason: "forced by Relapse shortcut",
-      warning: isOnline ? null
-        : "Relapse needs a connected network interface (LAN/Wi-Fi, no Internet required) and the browser reports offline.",
-    }, RELAPSE);
+    return Object.assign({ reason: "forced by Relapse shortcut" }, RELAPSE);
   }
-  const override = forced
-    ? `forced ${forced} is not supported on FW ${fwExact || "?"}, falling back: `
-    : "";
-
-  if (fw < 7.00 || (fw > 12.00 && fw <= 13.60)) {
-    return Object.assign({
-      reason: override + (fw < 7.00
-        ? "Poops profiles begin at FW 7.00"
-        : "FW > 12.00 requires Relapse"),
-    }, RELAPSE);
-  }
-  if (isOnline) {
-    return Object.assign({ reason: override + "network active" }, RELAPSE);
-  }
-  return Object.assign({ reason: override + "offline mode (FW 7.00-12.00)" }, POOPS);
+  return Object.assign({ reason: "Wobkot Relapse" }, RELAPSE);
 }
 
 async function fetchText(primary, fallback) {
@@ -160,9 +142,6 @@ return async function (api) {
   // Step 3: Determine which exploit to run
   const choice = selectExploit(api);
   await api.log(`[*] ${forcedExploit(api) ? "Forced" : "Auto"}-dispatch: selected ${choice.file} (${choice.reason})`, "info");
-  if (choice.warning) {
-    await api.log(`[!] ${choice.warning}`, "warn");
-  }
 
   // Step 4: Pre-fetch all needed resources BEFORE kernel exploit runs
   const exploitCode = await fetchText(choice.file, choice.fallback);

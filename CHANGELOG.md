@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [fork: dual shortcuts, v0.9.1-dual] - 2026-12-29
+
+* **Updated to upstream v0.9.1** (Wobkot Relapse with FW 11.40 offsets and offline support, faster ELF loading, elfldr v0.28.1, Payload Manager v0.6.7).
+* **Poops kept** although upstream dropped it in v0.9.0: the Poops shortcut still runs Poops (FW 7.00-12.00, else falls back to Relapse). The Relapse shortcut and the automatic choice run Wobkot Relapse, which no longer needs a network link.
+
 ## [fork: dual shortcuts, v0.8.3-dual] - 2026-11-21
 
 * **Updated to upstream v0.8.3** (Relapse on FW 5.xx, offset updates for 5.xx, 6.0x and 13.40/13.60). No changes to the shortcuts.
@@ -16,6 +21,35 @@ All notable changes to this project will be documented in this file.
 * **Forced exploit via payload argument**: `poops.html` / `relapse.html` pass `poops` / `relapse` to `autoloader.js`; automatic rules apply only where the firmware cannot run the forced exploit.
 * **Multi-app installer** (`src/app_installer.c`) with labelled per-app icons; separate port 18182 so the original WKAL00001 install is untouched.
 * **Windows `.exe` without Windows**: `./build_exe_wine.sh` (PyInstaller under Wine, UTF-8 mode so the console output cannot crash it).
+
+## [v0.9.1] - 2026-12-29
+
+### Changed
+* **Faster ELF loading**: Stage the ELF with bulk writes instead of per-word writes. Thanks to [@rdmrocha](https://github.com/rdmrocha).
+
+### Dependencies
+* Updated [ps5-elfldr](https://github.com/itsPLK/ps5-elfldr) to v0.28.1.
+* Updated [ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) to v0.1.9, including [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) v0.6.7.
+
+## [v0.9.0] - 2026-12-07
+
+### Dependencies
+* Updated Wobkot to [`728f988`](https://github.com/ufm42/wobkot/tree/728f988)
+  - Relapse now works fully offline.
+* Updated [ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) to v0.1.8
+  - includes bundled [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) v0.6.6
+* Updated [ps5-elfldr](https://github.com/itsPLK/ps5-elfldr) to v0.28
+
+### Changed
+* Dropped the Poops payload; Wobkot Relapse is the only kernel exploit.
+
+## [v0.8.4] - 2026-11-23
+
+### Dependencies
+* Updated Wobkot to [`452046e`](https://github.com/ufm42/wobkot/tree/452046e)
+  - Added Relapse support for FW 3.00, 3.10, 3.20, 4.00, 4.02, 4.03, 4.50, and 4.51.
+
+This expands supported firmware to **3.00–13.60**.
 
 ## [v0.8.3] - 2026-11-21
 

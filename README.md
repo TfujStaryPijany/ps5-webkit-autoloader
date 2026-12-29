@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">PS5 WebKit Autoloader</h1>
 &nbsp;
-<p align="center">Automatically loads the WebKit exploit and your elf payloads.<br>Supports firmwares <b>5.00&ndash;13.60</b>.</p>
+<p align="center">Automatically loads the WebKit exploit and your elf payloads.<br>Supports firmwares <b>3.00&ndash;13.60</b>.</p>
 
 <p align="center">
     <b>Other Autoloaders:</b><br>
@@ -15,19 +15,20 @@
 ## About this fork: separate Poops and Relapse shortcuts
 
 This is a fork of [itsPLK/ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)
-(based on v0.8.3). **All credits go to [itsPLK/ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)**
+(based on v0.9.1). **All credits go to [itsPLK/ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)**
 and the authors listed in [Credits](#credits). The fork only changes **how the exploit is chosen**.
 
-**Why:** upstream picks the exploit automatically: Relapse whenever a network
-connection is active, Poops only when offline. On my PS5 (FW 11.40) Relapse
-did not work, while Poops does. But I want to stay connected to the network
-(FTP and other payloads that need it), so with the automatic choice I could
-never get Poops without pulling the network first.
+**Why:** up to v0.8.x upstream picked the exploit automatically: Relapse
+whenever a network connection is active, Poops only when offline. On my PS5
+(FW 11.40) Relapse did not work, while Poops does. But I want to stay connected
+to the network (FTP and other payloads that need it), so with the automatic
+choice I could never get Poops without pulling the network first.
 
-Since upstream v0.8.0 Relapse is ufm42's Wobkot implementation instead of the
-Lua port that failed on my 11.40, so it may work there now. The automatic rule
-(network connected means Relapse) is unchanged, so the separate shortcuts are
-still the way to pick Poops with the network up.
+Since upstream v0.9.0 Relapse is ufm42's Wobkot implementation with its own
+FW 11.40 offsets, works offline, and Poops was dropped. This fork keeps Poops
+as a backward-compatible fallback: the Relapse shortcut runs the new upstream
+Relapse, the Poops shortcut still runs Poops, so nothing has to be reinstalled
+if one of them does not work on a given console.
 
 **What changed:** one installer (`VARIANT=dual`) now adds **two homescreen
 shortcuts**, each forcing its exploit regardless of the network state:
@@ -158,16 +159,17 @@ etaHEN.elf
 If you want to create or test your own WebKit payloads, check out [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader), which this project is based on. It lets you send and run JavaScript payloads directly over the network on port 9027.
 
 Build both release artifacts with `./build_release.sh` (Docker required). The modular
-page uses remote-loader's vendored Wobkot userland with Relapse and Poops.
-`autoloader.js` remains the first payload and owns exploit selection; `autoload.js`
-is executed last, after the selected exploit has started elfldr. Run `make test` for the offline
-checks and `make dev` for a local preview. See [ARCHITECTURE.md](ARCHITECTURE.md).
+page uses remote-loader's vendored Wobkot userland and Relapse on all supported
+firmwares. `autoloader.js` remains the first payload and owns
+exploit dispatch; `autoload.js` is executed last, after Relapse has started elfldr.
+Run `make test` for the local checks and `make dev` for a local preview.
+See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Credits
 
 * **All credits go to [itsPLK](https://github.com/itsPLK) and the original [ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)**. This fork only adds the separate Poops / Relapse shortcuts.
 * **[ufm42](https://github.com/ufm42)** — [Wobkot](https://github.com/ufm42/wobkot), the active userland, ROP, and Relapse base
-* **[jordyidk](https://github.com/jordyidk)** & contributors — [slopkit (Poops)](https://github.com/jordyidk/slopkit)
+* **[jordyidk](https://github.com/jordyidk)** & contributors - [slopkit (Poops)](https://github.com/jordyidk/slopkit), kept in this fork for the Poops shortcut
 * **[soniciso1](https://github.com/soniciso1)**, **[ntfargo](https://github.com/ntfargo)** & contributors — [Relapse](https://github.com/soniciso1/relapse)
 * **[john-tornblom](https://github.com/john-tornblom)** — [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk/) and [elfldr](https://github.com/ps5-payload-dev/elfldr)
 * See [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader) for runtime and toolchain credits.
@@ -194,13 +196,14 @@ exploit instead of the automatic choice:
 | Shortcut                  | Title ID  | Opens                                   | Exploit |
 |---------------------------|-----------|-----------------------------------------|---------|
 | WebKit Autoloader Poops   | WKAL00002 | `http://127.0.0.1:18182/app/poops.html`   | Poops   |
-| WebKit Autoloader Relapse | WKAL00003 | `http://127.0.0.1:18182/app/relapse.html` | Relapse (needs a LAN/Wi-Fi link) |
+| WebKit Autoloader Relapse | WKAL00003 | `http://127.0.0.1:18182/app/relapse.html` | Relapse |
 
 Port 18182 is its own WebKit origin, so the original WebKit Autoloader
 (WKAL00001, port 18181) is left untouched. Icons get a labelled colour band.
 The forced exploit is passed as the orchestrator's second payload argument
-and only falls back to the automatic rules where the firmware cannot run it
-(Poops outside 7.00-12.00).
+and only falls back to Relapse where Poops has no profiles (outside FW
+7.00-12.00). Without a forced exploit (index.html) the choice is upstream's:
+always Wobkot Relapse.
 
 ```sh
 ./build_dual.sh        # webkit-autoloader-dual-installer_v*.elf + -host_v*.py
